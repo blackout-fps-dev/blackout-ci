@@ -49,12 +49,15 @@ jobs:
       # THE PACK IS FETCHED, NEVER COMMITTED. Asset Store Extension Asset, per seat: it arrives from a
       # private release asset on this repo at build time and lives only in a gitignored folder. Without it
       # the build still runs and the game falls back to its own rig.
+      # THE PACK LIVES IN THE PRIVATE REPOSITORY'S RELEASES, so this step needs a token that can read
+      # that repository. The job's own GITHUB_TOKEN belongs to this public repository and cannot see it,
+      # which is exactly how the first run failed ("release not found").
       - name: fetch the shooter pack from the private release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
         run: |
           set -euo pipefail
-          gh release download lpsp-pack --repo "$GITHUB_REPOSITORY" --pattern '*.unitypackage' \
+          gh release download lpsp-pack --repo blackout-fps-dev/blackout --pattern '*.unitypackage' \
             --output "$RUNNER_TEMP/lpsp.unitypackage" --clobber
           python3 - "$RUNNER_TEMP/lpsp.unitypackage" <<'PY'
           import os, sys, tarfile
