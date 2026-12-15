@@ -138,12 +138,12 @@ jobs:
                   -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
                   -logFile /dev/stdout 2>&1 \
                   | python3 ci/tools/redact_log.py - - \
-                  | tee /project/Builds/walk.log | grep --line-buffered -aE "^SHOTS" || echo "WALK UNITY EXIT $?"
+                  | tee /project/Builds/walk.log | { grep --line-buffered -aE "^SHOTS" || true; } || echo "WALK UNITY EXIT $?"
               else
                 xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity \
                   -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
                   -logFile /dev/stdout 2>&1 | python3 ci/tools/redact_log.py - - \
-                  | tee /project/Builds/walk.log | grep --line-buffered -aE "^SHOTS" || echo "WALK UNITY EXIT $?"
+                  | tee /project/Builds/walk.log | { grep --line-buffered -aE "^SHOTS" || true; } || echo "WALK UNITY EXIT $?"
               fi
               echo "===== SHOTS ====="
               # THE JOB CONSOLE IS PUBLIC HERE. Compiler errors quote source lines, so they are counted,
@@ -161,6 +161,7 @@ jobs:
               for f in rifle_hip rifle_ads rifle_fire rifle_return; do cp "Shots/walk/$f.png" "Builds/shots/$f.png" 2>/dev/null || true; done
               cp Shots/arms/*.png Builds/shots/ 2>/dev/null || true
               cp Shots/arms/report.txt Builds/shots/arm_report.txt 2>/dev/null || true
+              tail -c 400000 /project/Builds/walk.log > Builds/walk.log 2>/dev/null || true
               ls -la Builds Builds/shots || true
             '
 
@@ -183,4 +184,5 @@ jobs:
             Builds/walkthrough.mp4
             Builds/shots/*.png
             Builds/shots/arm_report.txt
+            Builds/walk.log
           if-no-files-found: warn
