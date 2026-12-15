@@ -160,6 +160,7 @@ jobs:
               # the four measured stills: two weapons, hip and aimed, from the same build
               for f in rifle_hip rifle_ads rifle_fire rifle_return; do cp "Shots/walk/$f.png" "Builds/shots/$f.png" 2>/dev/null || true; done
               cp Shots/arms/*.png Builds/shots/ 2>/dev/null || true
+              cp Shots/arms/report.txt Builds/shots/arm_report.txt 2>/dev/null || true
               ls -la Builds Builds/shots || true
             '
 
@@ -181,4 +182,5 @@ jobs:
           path: |
             Builds/walkthrough.mp4
             Builds/shots/*.png
+            Builds/shots/arm_report.txt
           if-no-files-found: warn
