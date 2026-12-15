@@ -118,7 +118,8 @@ jobs:
               # EditorApplication.Exit, and the import launch above stays in batchmode.
               xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity \
                 -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
-                -logFile /dev/stdout 2>&1 | python3 ci/tools/redact_log.py - - > /project/Builds/walk.log 2>&1 || echo "WALK UNITY EXIT $?"
+                -logFile /dev/stdout 2>&1 | python3 ci/tools/redact_log.py - - \
+                | tee /project/Builds/walk.log | grep --line-buffered -aE "^SHOTS" || echo "WALK UNITY EXIT $?"
               echo "===== SHOTS ====="
               # THE JOB CONSOLE IS PUBLIC HERE. Compiler errors quote source lines, so they are counted,
               # never printed. Only the SHOTS: lines (map, counts, file names) go to the console.
