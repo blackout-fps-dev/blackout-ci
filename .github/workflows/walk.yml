@@ -121,18 +121,17 @@ jobs:
               # backbuffer to read. Under xvfb the editor can open a real window, and then the
               # backbuffer the loadout grid is drawn into exists. The pass still quits itself through
               # EditorApplication.Exit, and the import launch above stays in batchmode.
-              # THE HEADLESS ROUTE. The windowed route above is the only one that can read the loadout
-              # backbuffer, but under xvfb plus software GL the editor takes so long to open the window and
-              # boot the map that the capture has twice sat past half an hour with nothing written. The rifle
-              # stills and the walk frames do not need a window: they are rendered into a RenderTexture and
-              # read back explicitly, which works headless. The default GL device is used and -force-glcore is left
-              # out on purpose: in a container with no display that flag makes the editor block while it looks for
-              # one. So when batchmode is asked for, the capture runs
-              # with -batchmode and no xvfb, which is the route that finished the whole pass in minutes.
+              # THE ROUTE THAT IS KNOWN TO FINISH. Run 49466102289 completed this whole capture in eight
+              # minutes with exactly this line: xvfb-run AND -batchmode together, with -force-glcore. The
+              # virtual display gives the GL device something to bind to, and -batchmode stops the editor
+              # from sitting in its window loop. Removing -batchmode for the loadout still is what made the
+              # next captures hang past half an hour with nothing written, so this branch keeps -batchmode
+              # and gives up the loadout still instead.
               if [ "$BLACKOUT_BATCHMODE" = "1" ]; then
-                echo "SHOTS: headless capture launch, no xvfb"
-                /opt/unity/Editor/Unity -batchmode -projectPath /project \
-                  -executeMethod ShotCapture.Run -logFile /dev/stdout 2>&1 \
+                echo "SHOTS: capture launch xvfb plus batchmode"
+                xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity -batchmode \
+                  -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
+                  -logFile /dev/stdout 2>&1 \
                   | python3 ci/tools/redact_log.py - - \
                   | tee /project/Builds/walk.log | grep --line-buffered -aE "^SHOTS" || echo "WALK UNITY EXIT $?"
               else
