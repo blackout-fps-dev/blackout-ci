@@ -71,11 +71,12 @@ jobs:
           BLACKOUT_WALK_SECONDS: ${{ inputs.seconds || '60' }}
           BLACKOUT_WALK: "1"
           BLACKOUT_LOADOUT: "1"
+          BLACKOUT_BATCHMODE: ${{ inputs.batchmode || '0' }}
         run: |
           docker run --rm --user root \
             -v "$PWD:/project" -w /project \
             -e UNITY_EMAIL -e UNITY_PASSWORD -e BLACKOUT_WALK -e BLACKOUT_CAPTURE_MAP \
-            -e BLACKOUT_LOADOUT -e BLACKOUT_WALK_SECONDS \
+            -e BLACKOUT_LOADOUT -e BLACKOUT_WALK_SECONDS -e BLACKOUT_BATCHMODE \
             -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
             "$IMAGE" bash -lc '
               set -o pipefail
@@ -116,10 +117,24 @@ jobs:
               # backbuffer to read. Under xvfb the editor can open a real window, and then the
               # backbuffer the loadout grid is drawn into exists. The pass still quits itself through
               # EditorApplication.Exit, and the import launch above stays in batchmode.
-              xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity \
-                -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
-                -logFile /dev/stdout 2>&1 | python3 ci/tools/redact_log.py - - \
-                | tee /project/Builds/walk.log | grep --line-buffered -aE "^SHOTS" || echo "WALK UNITY EXIT $?"
+              # THE HEADLESS ROUTE. The windowed route above is the only one that can read the loadout
+              # backbuffer, but under xvfb plus software GL the editor takes so long to open the window and
+              # boot the map that the capture has twice sat past half an hour with nothing written. The rifle
+              # stills and the walk frames do not need a window: they are rendered into a RenderTexture and
+              # read back explicitly, which works headless. So when batchmode is asked for, the capture runs
+              # with -batchmode and no xvfb, which is the route that finished the whole pass in minutes.
+              if [ "$BLACKOUT_BATCHMODE" = "1" ]; then
+                echo "SHOTS: headless capture launch, no xvfb"
+                /opt/unity/Editor/Unity -batchmode -force-glcore -projectPath /project \
+                  -executeMethod ShotCapture.Run -logFile /dev/stdout 2>&1 \
+                  | python3 ci/tools/redact_log.py - - \
+                  | tee /project/Builds/walk.log | grep --line-buffered -aE "^SHOTS" || echo "WALK UNITY EXIT $?"
+              else
+                xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity \
+                  -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
+                  -logFile /dev/stdout 2>&1 | python3 ci/tools/redact_log.py - - \
+                  | tee /project/Builds/walk.log | grep --line-buffered -aE "^SHOTS" || echo "WALK UNITY EXIT $?"
+              fi
               echo "===== SHOTS ====="
               # THE JOB CONSOLE IS PUBLIC HERE. Compiler errors quote source lines, so they are counted,
               # never printed. Only the SHOTS: lines (map, counts, file names) go to the console.
