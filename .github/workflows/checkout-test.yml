@@ -1,0 +1,23 @@
+name: checkout-test
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'branch in the private repo'
+        default: 'viewmodel-feel'
+        type: string
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: blackout-fps-dev/blackout
+          ref: ${{ inputs.ref || 'viewmodel-feel' }}
+          ssh-key: ${{ secrets.BLACKOUT_SSH_KEY }}
+      - name: what came down
+        run: |
+          echo "HEAD: $(git rev-parse --short HEAD)"
+          echo "scripts: $(ls Assets/Scripts | wc -l)"
+          echo "workflows: $(ls .github/workflows | wc -l)"
