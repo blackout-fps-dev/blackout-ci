@@ -23,6 +23,10 @@ on:
         description: 'branch in blackout-fps-dev/blackout'
         default: 'viewmodel-feel'
         type: string
+      batchmode:
+        description: 'set to 1 to capture headless (-batchmode, no xvfb): the rifle stills render, the loadout still does not'
+        default: '0'
+        type: string
 concurrency:
   group: walk-${{ github.ref }}
   cancel-in-progress: true
