@@ -117,7 +117,7 @@ jobs:
               echo "===== SHOTS ====="
               # THE JOB CONSOLE IS PUBLIC HERE. Compiler errors quote source lines, so they are counted,
               # never printed. Only the SHOTS: lines (map, counts, file names) go to the console.
-              echo "compile errors: $(grep -acE 'error CS|Scripts have compiler errors' /project/Builds/walk.log || true)"
+              echo "compile errors: $(grep -acE "error CS|Scripts have compiler errors" /project/Builds/walk.log || true)"
               grep -aE "^SHOTS" /project/Builds/walk.log | head -20 || true
               if grep -qaE "error CS|Scripts have compiler errors" /project/Builds/walk.log; then echo "COMPILE FAILED"; exit 1; fi
               ls -la Shots/walk | head -8 || true
