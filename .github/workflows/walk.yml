@@ -125,11 +125,13 @@ jobs:
               # backbuffer, but under xvfb plus software GL the editor takes so long to open the window and
               # boot the map that the capture has twice sat past half an hour with nothing written. The rifle
               # stills and the walk frames do not need a window: they are rendered into a RenderTexture and
-              # read back explicitly, which works headless. So when batchmode is asked for, the capture runs
+              # read back explicitly, which works headless. The default GL device is used and -force-glcore is left
+              # out on purpose: in a container with no display that flag makes the editor block while it looks for
+              # one. So when batchmode is asked for, the capture runs
               # with -batchmode and no xvfb, which is the route that finished the whole pass in minutes.
               if [ "$BLACKOUT_BATCHMODE" = "1" ]; then
                 echo "SHOTS: headless capture launch, no xvfb"
-                /opt/unity/Editor/Unity -batchmode -force-glcore -projectPath /project \
+                /opt/unity/Editor/Unity -batchmode -projectPath /project \
                   -executeMethod ShotCapture.Run -logFile /dev/stdout 2>&1 \
                   | python3 ci/tools/redact_log.py - - \
                   | tee /project/Builds/walk.log | grep --line-buffered -aE "^SHOTS" || echo "WALK UNITY EXIT $?"
