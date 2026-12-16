@@ -39,6 +39,10 @@ on:
         description: 'set to 1 to apply the lean import settings (ASTC 6x6, size caps) before the pass'
         default: '0'
         type: string
+      soundtest:
+        description: 'set to 1 to film five seconds with three rifle shots, for the sound mix'
+        default: '0'
+        type: string
 concurrency:
   group: walk-${{ github.ref }}
   cancel-in-progress: true
@@ -91,12 +95,13 @@ jobs:
           BLACKOUT_ARMSWAP: ${{ inputs.armswap || '0' }}
           BLACKOUT_ENVSHOT: ${{ inputs.envshot || '' }}
           LEAN_BUILD: ${{ inputs.lean == '1' && '1' || '' }}
+          BLACKOUT_SOUNDTEST: ${{ inputs.soundtest || '0' }}
         run: |
           docker run --rm --user root \
             -v "$PWD:/project" -w /project \
             -e UNITY_EMAIL -e UNITY_PASSWORD -e BLACKOUT_WALK -e BLACKOUT_CAPTURE_MAP \
             -e BLACKOUT_LOADOUT -e BLACKOUT_WALK_SECONDS -e BLACKOUT_BATCHMODE -e BLACKOUT_ARMSWAP \
-            -e BLACKOUT_ENVSHOT -e LEAN_BUILD \
+            -e BLACKOUT_ENVSHOT -e LEAN_BUILD -e BLACKOUT_SOUNDTEST \
             -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
             "$IMAGE" bash -lc '
               set -o pipefail
