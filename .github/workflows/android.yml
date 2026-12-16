@@ -187,6 +187,32 @@ jobs:
               ls -la Builds/ || true
             '
 
+      # WHEN THE BUILD FAILS, SAY WHY - WITHOUT SAYING WHERE. The job console on this public repository must
+      # never carry source paths or compiler lines, so the reason is filtered to its category, any path is
+      # replaced, and the line is cut short. This runs only when something already failed.
+      - name: why the build failed
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import re
+          try:
+              lines = open("Builds/unity.log", errors="replace").read().splitlines()
+          except Exception:
+              lines = []
+              print("BUILD DIAG: no log file")
+          pat = re.compile(r"Build Failed|Error building|error:|Exception|Unable to|No space|Cancelled|Missing", re.I)
+          out = []
+          for line in lines:
+              if not pat.search(line):
+                  continue
+              s = re.sub(r"[A-Za-z0-9_./-]*(Assets|Packages|Library)/[^ ]*", "<path>", line.strip())
+              s = re.sub(r"/home/[^ ]*|/opt/[^ ]*|/project/[^ ]*", "<path>", s)
+              out.append(s[:170])
+          print("BUILD DIAG: " + str(len(out)) + " lines")
+          for s in out[:12]:
+              print("BUILD DIAG| " + s)
+          PY
+
       - name: the apk has to be there
         run: ls -la Builds/*.apk
 
