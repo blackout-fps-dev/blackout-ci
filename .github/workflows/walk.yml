@@ -31,6 +31,10 @@ on:
         description: 'set to 1 to shoot one hip and one aimed still per free arm pack, all on the same weapon'
         default: '0'
         type: string
+      envshot:
+        description: 'px,py,pz,tx,ty,tz,fov - one frame from exactly that camera in the map, no HUD; empty skips it'
+        default: ''
+        type: string
 concurrency:
   group: walk-${{ github.ref }}
   cancel-in-progress: true
@@ -81,11 +85,13 @@ jobs:
           BLACKOUT_LOADOUT: "1"
           BLACKOUT_BATCHMODE: ${{ inputs.batchmode || '0' }}
           BLACKOUT_ARMSWAP: ${{ inputs.armswap || '0' }}
+          BLACKOUT_ENVSHOT: ${{ inputs.envshot || '' }}
         run: |
           docker run --rm --user root \
             -v "$PWD:/project" -w /project \
             -e UNITY_EMAIL -e UNITY_PASSWORD -e BLACKOUT_WALK -e BLACKOUT_CAPTURE_MAP \
             -e BLACKOUT_LOADOUT -e BLACKOUT_WALK_SECONDS -e BLACKOUT_BATCHMODE -e BLACKOUT_ARMSWAP \
+            -e BLACKOUT_ENVSHOT \
             -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
             "$IMAGE" bash -lc '
               set -o pipefail
