@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
-      IMAGE: unityci/editor:ubuntu-6000.3.30f1-android-4
+      IMAGE: mirror.gcr.io/unityci/editor:ubuntu-6000.3.30f1-android-4
       # BuildScript reads these for the version on the start screen and for bundleVersionCode,
       # so a new apk always installs over the last one. Without them the build stamps itself 0.
       CI_COMMIT_SHORT_SHA: ${{ github.sha }}
