@@ -175,6 +175,7 @@ jobs:
               # never printed; only the signing and build result lines go to the console.
               echo "compile errors: $(grep -acE "error CS|Scripts have compiler errors" /project/Builds/unity.log || true)"
               grep -aE "SIGNING:|BUILD RESULT:|Target architecture" /project/Builds/unity.log | sort -u | head -6 || true40 || true
+              grep -aE "HAYYHUMAN SUMMARY" /project/Builds/unity.log | tail -2 || true
               if grep -qaE "error CS|Scripts have compiler errors" /project/Builds/unity.log; then echo "COMPILE FAILED"; exit 1; fi
 
               # unity resolves the relative locationPathName against its own working directory, so look
