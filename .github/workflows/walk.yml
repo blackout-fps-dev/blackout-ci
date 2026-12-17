@@ -43,6 +43,10 @@ on:
         description: 'set to 1 to film five seconds with three rifle shots, for the sound mix'
         default: '0'
         type: string
+      front:
+        description: 'set to 1 to shoot the front end screens and the in-game HUD at a phone shape (1080x2400)'
+        default: '0'
+        type: string
 concurrency:
   group: walk-${{ github.ref }}
   cancel-in-progress: true
@@ -96,12 +100,13 @@ jobs:
           BLACKOUT_ENVSHOT: ${{ inputs.envshot || '' }}
           LEAN_BUILD: ${{ inputs.lean == '1' && '1' || '' }}
           BLACKOUT_SOUNDTEST: ${{ inputs.soundtest || '0' }}
+          BLACKOUT_FRONT: ${{ inputs.front || '0' }}
         run: |
           docker run --rm --user root \
             -v "$PWD:/project" -w /project \
             -e UNITY_EMAIL -e UNITY_PASSWORD -e BLACKOUT_WALK -e BLACKOUT_CAPTURE_MAP \
             -e BLACKOUT_LOADOUT -e BLACKOUT_WALK_SECONDS -e BLACKOUT_BATCHMODE -e BLACKOUT_ARMSWAP \
-            -e BLACKOUT_ENVSHOT -e LEAN_BUILD -e BLACKOUT_SOUNDTEST \
+            -e BLACKOUT_ENVSHOT -e LEAN_BUILD -e BLACKOUT_SOUNDTEST -e BLACKOUT_FRONT \
             -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
             "$IMAGE" bash -lc '
               set -o pipefail
@@ -148,15 +153,19 @@ jobs:
               # from sitting in its window loop. Removing -batchmode for the loadout still is what made the
               # next captures hang past half an hour with nothing written, so this branch keeps -batchmode
               # and gives up the loadout still instead.
+              # A PHONE SHAPE FOR THE FRONT END. Those screens are IMGUI and only exist in the window
+              # backbuffer, so the window itself has to be the shape the still is meant to be.
+              SCREEN=1600x900x24; if [ "$BLACKOUT_FRONT" = "1" ]; then SCREEN=1080x2400x24; fi
+              echo "SHOTS: xvfb screen $SCREEN"
               if [ "$BLACKOUT_BATCHMODE" = "1" ]; then
                 echo "SHOTS: capture launch xvfb plus batchmode"
-                xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity -batchmode \
+                xvfb-run -a -s "-screen 0 $SCREEN" /opt/unity/Editor/Unity -batchmode \
                   -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
                   -logFile /dev/stdout 2>&1 \
                   | python3 ci/tools/redact_log.py - - \
                   | tee /project/Builds/walk.log | { grep --line-buffered -aE "^SHOTS" || true; } || echo "WALK UNITY EXIT $?"
               else
-                xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity \
+                xvfb-run -a -s "-screen 0 $SCREEN" /opt/unity/Editor/Unity \
                   -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
                   -logFile /dev/stdout 2>&1 | python3 ci/tools/redact_log.py - - \
                   | tee /project/Builds/walk.log | { grep --line-buffered -aE "^SHOTS" || true; } || echo "WALK UNITY EXIT $?"
