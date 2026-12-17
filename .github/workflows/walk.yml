@@ -175,6 +175,8 @@ jobs:
               cp Shots/walk/f0000.png Builds/shots/first.png 2>/dev/null || true
               # the four measured stills: two weapons, hip and aimed, from the same build
               for f in rifle_hip rifle_ads rifle_fire rifle_return; do cp "Shots/walk/$f.png" "Builds/shots/$f.png" 2>/dev/null || true; done
+              # the four framing candidates, so the weapon pose is chosen from frames instead of a guess
+              cp Shots/walk/60_wpose_*.png Shots/walk/61_wpose_*.png Builds/shots/ 2>/dev/null || true
               cp Shots/arms/*.png Builds/shots/ 2>/dev/null || true
               cp Shots/arms/report.txt Builds/shots/arm_report.txt 2>/dev/null || true
               tail -c 400000 /project/Builds/walk.log > Builds/walk.log 2>/dev/null || true
