@@ -1,0 +1,60 @@
+# Publishes an apk that a build already produced, without rebuilding it.
+#
+# Why this exists: the build job checks out the private game repository, so `gh` inside that job infers
+# the wrong repository and the release call fails there. This workflow runs in this repository, names it
+# explicitly, and only moves a file that already exists. It is also the way to republish a release after
+# a failed publish step without spending another twenty minutes of build time.
+name: publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'run id of the android build whose artifact to publish'
+        required: true
+        type: string
+      tag:
+        description: 'release tag, for example apk-1012'
+        required: true
+        type: string
+      artifact:
+        description: 'artifact name, for example blackout-apk-12; empty takes every apk in the run'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: download the apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ inputs.run_id }}
+          ARTIFACT: ${{ inputs.artifact }}
+        run: |
+          repo=blackout-fps-dev/blackout-ci
+          if [ -n "$ARTIFACT" ]; then
+            gh run download "$RUN_ID" --repo "$repo" --name "$ARTIFACT" --dir out
+          else
+            gh run download "$RUN_ID" --repo "$repo" --pattern '*.apk' --dir out
+          fi
+          find out -name '*.apk' -exec ls -la {} \;
+
+      - name: publish it as a release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          repo=blackout-fps-dev/blackout-ci
+          apk=$(find out -name '*.apk' | head -1)
+          if [ -z "$apk" ]; then echo "no apk in the artifact"; exit 1; fi
+          gh release view "$TAG" --repo "$repo" > /dev/null 2>&1 || \
+            gh release create "$TAG" --repo "$repo" --title "BLACKOUT $TAG" --notes "apk $TAG"
+          gh release upload "$TAG" "$apk" --repo "$repo" --clobber
+          echo "RELEASE: https://github.com/$repo/releases/download/$TAG/$(basename "$apk")"
