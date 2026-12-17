@@ -24,9 +24,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # THE APK HAS TO LEAVE THE REPOSITORY AS A FILE HE CAN TAP. A release asset downloads from a public
+    # repository with no login and no size limit, which is the only route that does not depend on a file
+    # host, an account, or a 25 MB upload cap in a tool.
+    permissions:
+      contents: write
     timeout-minutes: 150
     env:
-      IMAGE: mirror.gcr.io/unityci/editor:ubuntu-6000.3.30f1-android-4
+      IMAGE: unityci/editor:ubuntu-6000.3.30f1-android-4
       # BuildScript reads these for the version on the start screen and for bundleVersionCode,
       # so a new apk always installs over the last one. Without them the build stamps itself 0.
       CI_COMMIT_SHORT_SHA: ${{ github.sha }}
@@ -226,3 +231,15 @@ jobs:
           path: |
             Builds/FpsPrototype.apk
           if-no-files-found: warn
+
+      - name: publish the apk as a release asset
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="apk-${CI_PIPELINE_IID}"
+          gh release view "$tag" > /dev/null 2>&1 || \
+            gh release create "$tag" --title "BLACKOUT apk ${CI_PIPELINE_IID}" \
+              --notes "apk ${CI_PIPELINE_IID} built from commit ${CI_COMMIT_SHORT_SHA}"
+          gh release upload "$tag" Builds/FpsPrototype.apk --clobber
+          echo "RELEASE: https://github.com/blackout-fps-dev/blackout-ci/releases/download/$tag/FpsPrototype.apk"
