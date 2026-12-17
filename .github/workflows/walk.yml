@@ -177,10 +177,15 @@ jobs:
                 | python3 ci/tools/redact_log.py - - \
                 | tee /project/Builds/walk.log | { grep --line-buffered -aE "^SHOTS" || true; } || echo "WALK UNITY EXIT $?"
               # PROOF, IN THE LOG ITSELF, THAT THE EDITOR RAN THE CAPTURE AND NOT A WINDOW LOOP.
-              if grep -qa "Batch mode: YES" /project/Builds/walk.log; then
-                echo "BATCHMODE CONFIRMED"
+              # The check used to grep for Unity's "Batch mode: YES" line, which this launch does not
+              # emit: run 127 printed "NOT BATCHMODE - the editor never ran the capture method" while
+              # the same log held 23 SHOTS lines from the capture method. A proof line that lies in the
+              # safe direction costs a run, so the proof is now the capture's own first line, which only
+              # exists when the editor reached ShotCapture.Run.
+              if grep -qa "SHOTS: runInBackground set, batchmode=True" /project/Builds/walk.log; then
+                echo "BATCHMODE CONFIRMED - the capture method ran in batchmode"
               else
-                echo "NOT BATCHMODE - the editor never ran the capture method"
+                echo "CAPTURE METHOD DID NOT RUN - no SHOTS: runInBackground line in the log"
               fi
               echo "SHOTS lines in the log: $(grep -ac '^SHOTS' /project/Builds/walk.log || true)"
               echo "===== SHOTS ====="
