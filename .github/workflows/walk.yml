@@ -90,7 +90,10 @@ jobs:
           # tell a corrupt Library from broken code.
           key: library2-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
 
+      # A FRONT-ONLY RUN SKIPS THE CAPTURE ENTIRELY: the front screens live in the windowed step below, and
+      # running a seventeen minute batchmode capture first would only make the picture arrive later.
       - name: render the walkthrough
+        if: ${{ inputs.front != '1' }}
         env:
           # the station map: METRO is the only station that exists in code, and it is the map the station
           # chapter is written around. Raml Station itself is still being built by the graphics team.
@@ -201,6 +204,31 @@ jobs:
               tail -c 400000 /project/Builds/walk.log > Builds/walk.log 2>/dev/null || true
               ls -la Builds Builds/shots || true
             '
+
+      # THE FRONT END SCREENS, IN THEIR OWN WINDOWED STEP. They are IMGUI and only exist in a real window's
+      # backbuffer, so they cannot be shot by the batchmode capture above. This step is separate on purpose:
+      # a windowed editor can hang, and it must never be able to take the capture down with it, so it has its
+      # own short timeout and it never fails the job.
+      - name: front end screens (windowed, own timeout)
+        if: ${{ always() && inputs.front == '1' }}
+        continue-on-error: true
+        env:
+          BLACKOUT_FRONT: "1"
+          BLACKOUT_CAPTURE_MAP: ${{ inputs.map || 'METRO' }}
+        run: |
+          docker run --rm --user root \
+            -v "$PWD:/project" -w /project \
+            -e UNITY_EMAIL -e UNITY_PASSWORD -e BLACKOUT_FRONT -e BLACKOUT_CAPTURE_MAP \
+            -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
+            "$IMAGE" bash -lc '
+              git config --global --add safe.directory /project
+              echo "SHOTS: front step windowed, timeout 420"
+              timeout 420 xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity \
+                -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
+                -logFile /dev/stdout 2>&1 | tail -60 || echo "FRONT STEP EXIT $?"
+              mkdir -p /project/Builds/shots
+              cp /project/Builds/shots/front_*.png /project/Builds/shots/ 2>/dev/null || true
+            ' || true
 
       - name: redact the log before it leaves the container
         if: always()
