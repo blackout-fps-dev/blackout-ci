@@ -84,8 +84,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Library
-          key: library-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
-          restore-keys: library-
+          # NO RESTORE-KEYS. A key mismatch used to fall back to the most recent cache with the library-
+          # prefix, which is exactly how the cache saved at 17:21 kept being restored even after the key
+          # changed. Without the fallback a changed key means a real cold import, which is the only way to
+          # tell a corrupt Library from broken code.
+          key: library2-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
 
       - name: render the walkthrough
         env:
