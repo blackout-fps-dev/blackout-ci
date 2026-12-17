@@ -153,19 +153,19 @@ jobs:
               # from sitting in its window loop. Removing -batchmode for the loadout still is what made the
               # next captures hang past half an hour with nothing written, so this branch keeps -batchmode
               # and gives up the loadout still instead.
-              # A PHONE SHAPE FOR THE FRONT END. Those screens are IMGUI and only exist in the window
-              # backbuffer, so the window itself has to be the shape the still is meant to be.
-              SCREEN=1600x900x24; if [ "$BLACKOUT_FRONT" = "1" ]; then SCREEN=1080x2400x24; fi
-              echo "SHOTS: xvfb screen $SCREEN"
+              # THE WINDOW STAYS LANDSCAPE. A 1080x2400 virtual screen was tried twice (runs 116 and 117)
+              # and both times the editor never reached the capture method: licensing loaded and then
+              # nothing for over twenty minutes. The phone-shaped front still needs the Game view to be
+              # resized from inside the capture, not the X screen.
               if [ "$BLACKOUT_BATCHMODE" = "1" ]; then
                 echo "SHOTS: capture launch xvfb plus batchmode"
-                xvfb-run -a -s "-screen 0 $SCREEN" /opt/unity/Editor/Unity -batchmode \
+                xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity -batchmode \
                   -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
                   -logFile /dev/stdout 2>&1 \
                   | python3 ci/tools/redact_log.py - - \
                   | tee /project/Builds/walk.log | { grep --line-buffered -aE "^SHOTS" || true; } || echo "WALK UNITY EXIT $?"
               else
-                xvfb-run -a -s "-screen 0 $SCREEN" /opt/unity/Editor/Unity \
+                xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity \
                   -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
                   -logFile /dev/stdout 2>&1 | python3 ci/tools/redact_log.py - - \
                   | tee /project/Builds/walk.log | { grep --line-buffered -aE "^SHOTS" || true; } || echo "WALK UNITY EXIT $?"
