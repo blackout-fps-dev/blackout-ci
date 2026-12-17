@@ -237,9 +237,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # THE REPOSITORY HAS TO BE NAMED. This job checks out the private game repo, so gh infers
+          # blackout-fps-dev/blackout from the git remote and the release call 404s there. The release
+          # belongs to this public repository, which is the one the token can write to.
+          repo=blackout-fps-dev/blackout-ci
           tag="apk-${CI_PIPELINE_IID}"
-          gh release view "$tag" > /dev/null 2>&1 || \
-            gh release create "$tag" --title "BLACKOUT apk ${CI_PIPELINE_IID}" \
+          gh release view "$tag" --repo "$repo" > /dev/null 2>&1 || \
+            gh release create "$tag" --repo "$repo" --title "BLACKOUT apk ${CI_PIPELINE_IID}" \
               --notes "apk ${CI_PIPELINE_IID} built from commit ${CI_COMMIT_SHORT_SHA}"
-          gh release upload "$tag" Builds/FpsPrototype.apk --clobber
+          gh release upload "$tag" Builds/FpsPrototype.apk --repo "$repo" --clobber
           echo "RELEASE: https://github.com/blackout-fps-dev/blackout-ci/releases/download/$tag/FpsPrototype.apk"
