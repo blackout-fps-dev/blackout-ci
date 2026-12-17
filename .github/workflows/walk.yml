@@ -160,19 +160,26 @@ jobs:
               # and both times the editor never reached the capture method: licensing loaded and then
               # nothing for over twenty minutes. The phone-shaped front still needs the Game view to be
               # resized from inside the capture, not the X screen.
-              if [ "$BLACKOUT_BATCHMODE" = "1" ]; then
-                echo "SHOTS: capture launch xvfb plus batchmode"
-                xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity -batchmode \
-                  -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
-                  -logFile /dev/stdout 2>&1 \
-                  | python3 ci/tools/redact_log.py - - \
-                  | tee /project/Builds/walk.log | { grep --line-buffered -aE "^SHOTS" || true; } || echo "WALK UNITY EXIT $?"
+              # ALWAYS -batchmode, AND NEVER OPTIONAL. A windowed editor under xvfb sits in its window
+              # loop and never reaches -executeMethod: nine captures on 17 December hung that way, each
+              # with a log that stopped at the licensing lines and not one SHOTS line, and the only thing
+              # they had in common was that this launch ran without -batchmode. The old windowed branch
+              # existed for one loadout screenshot that needed a real backbuffer; that shot is not worth a
+              # capture line that can hang, and anything that truly needs IMGUI gets its own step with its
+              # own timeout instead of taking the walk down with it.
+              echo "SHOTS: capture launch xvfb plus batchmode"
+              timeout 900 xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity -batchmode \
+                -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
+                -logFile /dev/stdout 2>&1 \
+                | python3 ci/tools/redact_log.py - - \
+                | tee /project/Builds/walk.log | { grep --line-buffered -aE "^SHOTS" || true; } || echo "WALK UNITY EXIT $?"
+              # PROOF, IN THE LOG ITSELF, THAT THE EDITOR RAN THE CAPTURE AND NOT A WINDOW LOOP.
+              if grep -qa "Batch mode: YES" /project/Builds/walk.log; then
+                echo "BATCHMODE CONFIRMED"
               else
-                xvfb-run -a -s "-screen 0 1600x900x24" /opt/unity/Editor/Unity \
-                  -projectPath /project -executeMethod ShotCapture.Run -force-glcore \
-                  -logFile /dev/stdout 2>&1 | python3 ci/tools/redact_log.py - - \
-                  | tee /project/Builds/walk.log | { grep --line-buffered -aE "^SHOTS" || true; } || echo "WALK UNITY EXIT $?"
+                echo "NOT BATCHMODE - the editor never ran the capture method"
               fi
+              echo "SHOTS lines in the log: $(grep -ac '^SHOTS' /project/Builds/walk.log || true)"
               echo "===== SHOTS ====="
               # THE JOB CONSOLE IS PUBLIC HERE. Compiler errors quote source lines, so they are counted,
               # never printed. Only the SHOTS: lines (map, counts, file names) go to the console.
