@@ -177,17 +177,21 @@ jobs:
                 | python3 ci/tools/redact_log.py - - \
                 | tee /project/Builds/walk.log | { grep --line-buffered -aE "^SHOTS" || true; } || echo "WALK UNITY EXIT $?"
               # PROOF, IN THE LOG ITSELF, THAT THE EDITOR RAN THE CAPTURE AND NOT A WINDOW LOOP.
-              # The check used to grep for Unity's "Batch mode: YES" line, which this launch does not
-              # emit: run 127 printed "NOT BATCHMODE - the editor never ran the capture method" while
-              # the same log held 23 SHOTS lines from the capture method. A proof line that lies in the
-              # safe direction costs a run, so the proof is now the capture's own first line, which only
+              # NO APOSTROPHES IN THIS BLOCK, AND THAT IS NOT STYLE. Everything between the docker
+              # bash -lc single quote and its closing quote is literal shell text, so one apostrophe in
+              # a comment ends the outer string and the whole step dies with "unexpected EOF while
+              # looking for matching". That happened in run 130 and failed a job whose pictures were
+              # already written.
+              # The check used to grep for the Unity "Batch mode: YES" line, which this launch does not
+              # emit: run 127 printed the NOT BATCHMODE line while the same log held 23 SHOTS lines from
+              # the capture method. The proof is now the first line the capture itself writes, which only
               # exists when the editor reached ShotCapture.Run.
               if grep -qa "SHOTS: runInBackground set, batchmode=True" /project/Builds/walk.log; then
                 echo "BATCHMODE CONFIRMED - the capture method ran in batchmode"
               else
                 echo "CAPTURE METHOD DID NOT RUN - no SHOTS: runInBackground line in the log"
               fi
-              echo "SHOTS lines in the log: $(grep -ac '^SHOTS' /project/Builds/walk.log || true)"
+              echo "SHOTS lines in the log: $(grep -ac "^SHOTS" /project/Builds/walk.log || true)"
               echo "===== SHOTS ====="
               # THE JOB CONSOLE IS PUBLIC HERE. Compiler errors quote source lines, so they are counted,
               # never printed. Only the SHOTS: lines (map, counts, file names) go to the console.
@@ -206,7 +210,12 @@ jobs:
               cp Shots/walk/60_wpose_*.png Shots/walk/61_wpose_*.png Builds/shots/ 2>/dev/null || true
               cp Shots/arms/*.png Builds/shots/ 2>/dev/null || true
               cp Shots/arms/report.txt Builds/shots/arm_report.txt 2>/dev/null || true
-              tail -c 400000 /project/Builds/walk.log > Builds/walk.log 2>/dev/null || true
+              # THE LOG IS ALREADY ON THE HOST: the container writes /project/Builds/walk.log, and
+              # /project is this checkout, so the same file is Builds/walk.log. This line used to copy
+              # it to itself from the container path, which does not exist on the runner, so the
+              # redirect created an EMPTY file over the good one. That is where every 0-byte walk.log
+              # came from. Nothing to copy, so nothing is copied.
+              ls -la Builds/walk.log || true
               ls -la Builds Builds/shots || true
             '
 
